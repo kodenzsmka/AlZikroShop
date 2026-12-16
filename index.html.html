@@ -1,0 +1,688 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>ZZIKRO Photo Store</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Manrope:wght@400;500;700&display=swap">
+<style>
+/* Layout: glass sticky header, hero with 3D coverflow, then routed pages (events, masonry gallery, cart flow, order status) and a hidden admin console. */
+:root {
+  --bg: #eef1f7; --bg2: #dfe6f4; --ink: #0d1424; --muted: #566077; --line: rgba(13,20,36,.13);
+  --glass: rgba(255,255,255,.62); --glass-strong: rgba(255,255,255,.92);
+  --accent: #2f56ff; --accent-ink: #ffffff; --sun: #ffc83d;
+  --ok: #12805c; --warn: #9a5b00; --bad: #c42b3a;
+  --shadow: 0 12px 40px rgba(20,30,60,.13);
+  --f-display: "Sora", "Segoe UI", system-ui, sans-serif;
+  --f-body: "Manrope", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0a0e18; --bg2: #141c33; --ink: #eef2fb; --muted: #9aa6c0; --line: rgba(238,242,251,.15);
+    --glass: rgba(24,31,50,.58); --glass-strong: rgba(22,29,48,.94);
+    --accent: #7b97ff; --accent-ink: #0a0e18; --ok: #4fd1a1; --warn: #f0b44d; --bad: #ff7a86;
+    --shadow: 0 12px 40px rgba(0,0,0,.45); color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0a0e18; --bg2: #141c33; --ink: #eef2fb; --muted: #9aa6c0; --line: rgba(238,242,251,.15);
+  --glass: rgba(24,31,50,.58); --glass-strong: rgba(22,29,48,.94);
+  --accent: #7b97ff; --accent-ink: #0a0e18; --ok: #4fd1a1; --warn: #f0b44d; --bad: #ff7a86;
+  --shadow: 0 12px 40px rgba(0,0,0,.45); color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: radial-gradient(1100px 520px at 85% -8%, var(--bg2), transparent 70%), var(--bg);
+  color: var(--ink); font-family: var(--f-body); font-size: 16px; line-height: 1.55;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 0 48px; min-height: 100%;
+}
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 60; background: var(--bg); }
+.wrap { max-width: 1180px; margin-inline: auto; }
+h1, h2, h3 { font-family: var(--f-display); letter-spacing: -.02em; line-height: 1.1; margin: 0; text-wrap: balance; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+a { color: var(--accent); }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.muted { color: var(--muted); }
+.glass { background: var(--glass); backdrop-filter: blur(18px) saturate(1.4); -webkit-backdrop-filter: blur(18px) saturate(1.4); border: 1px solid var(--line); }
+
+/* header */
+.hdr { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 50; margin-top: 10px; border-radius: 18px; padding: 8px 12px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--ink); font-family: var(--f-display); font-weight: 700; letter-spacing: -.02em; white-space: nowrap; }
+.brand img, .brand svg { width: 34px; height: 34px; border-radius: 10px; object-fit: contain; }
+.nav { display: flex; gap: 2px; margin-left: auto; overflow-x: auto; max-width: 100%; }
+.nav a { padding: 7px 12px; border-radius: 99px; text-decoration: none; color: var(--muted); font-weight: 600; font-size: .92rem; white-space: nowrap; }
+.nav a[aria-current="page"] { background: var(--ink); color: var(--bg); }
+.ibtn { border: 1px solid var(--line); background: var(--glass-strong); border-radius: 99px; padding: 7px 13px; font-weight: 700; display: inline-flex; gap: 7px; align-items: center; }
+.badge { background: var(--accent); color: var(--accent-ink); border-radius: 99px; min-width: 22px; height: 22px; display: inline-grid; place-items: center; font-size: .78rem; padding-inline: 6px; }
+
+/* generic */
+.btn { border: 0; background: var(--accent); color: var(--accent-ink); padding: 11px 20px; border-radius: 99px; font-weight: 700; text-decoration: none; display: inline-flex; gap: 8px; align-items: center; justify-content: center; }
+.btn.ghost { background: var(--glass-strong); color: var(--ink); border: 1px solid var(--line); }
+.btn.ok { background: var(--ok); color: var(--bg); }
+.btn.bad { background: var(--bad); color: var(--bg); }
+.btn.sm { padding: 7px 14px; font-size: .88rem; }
+.btn[disabled], .btn[aria-disabled="true"] { opacity: .45; pointer-events: none; }
+.sec { padding-block: 40px 8px; }
+.sec h2 { font-size: clamp(1.5rem, 4vw, 2.1rem); margin-bottom: 6px; }
+.row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.field { display: grid; gap: 5px; font-weight: 700; font-size: .85rem; color: var(--muted); }
+.field input, .field select, .field textarea, .inp { background: var(--glass-strong); border: 1px solid var(--line); border-radius: 12px; padding: 10px 13px; width: 100%; color: var(--ink); font-weight: 500; }
+.field .err { color: var(--bad); font-weight: 600; }
+.chips { display: flex; gap: 8px; flex-wrap: wrap; }
+.chip { border: 1px solid var(--line); background: var(--glass-strong); border-radius: 99px; padding: 6px 15px; font-weight: 600; }
+.chip[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.pill { display: inline-block; border-radius: 99px; padding: 3px 11px; font-size: .78rem; font-weight: 800; border: 1px solid currentColor; white-space: nowrap; }
+.pill.waiting_payment { color: var(--warn); } .pill.waiting_verification { color: var(--accent); }
+.pill.approved, .pill.downloaded { color: var(--ok); } .pill.rejected { color: var(--bad); }
+.note { border: 1px dashed var(--line); border-radius: 12px; padding: 10px 14px; font-size: .86rem; color: var(--muted); }
+.card { border-radius: 20px; padding: 20px; }
+
+/* hero */
+.hero { padding-block: 34px 6px; text-align: center; border-radius: 28px; margin-top: 14px; background-size: cover; background-position: center; position: relative; overflow: hidden; }
+.hero .inner { padding: 20px 8px 0; }
+.eyebrow { display: inline-flex; gap: 8px; align-items: center; font-size: .8rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.eyebrow i { width: 9px; height: 9px; border-radius: 50%; background: var(--sun); display: inline-block; }
+.hero h1 { font-size: clamp(2.2rem, 8vw, 4.6rem); margin-top: 10px; }
+.hero p { font-size: clamp(1.05rem, 2.6vw, 1.3rem); color: var(--muted); margin: 10px 0 20px; }
+.cf { position: relative; height: clamp(300px, 54vw, 470px); perspective: 1600px; overflow: hidden; display: flex; align-items: center; justify-content: center; outline: none; margin-top: 8px; }
+.cf-stage { position: relative; transform-style: preserve-3d; }
+.cf-card { position: absolute; left: 50%; top: 50%; overflow: hidden; transform-style: preserve-3d; background: #1a1a1a; transition: transform .6s cubic-bezier(.22,1,.36,1), opacity .6s cubic-bezier(.22,1,.36,1); box-shadow: var(--shadow); }
+.cf-card img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; user-select: none; -webkit-user-drag: none; }
+.cf-dim { position: absolute; inset: 0; background: #000; pointer-events: none; transition: opacity .6s cubic-bezier(.22,1,.36,1); }
+.cf-cap { text-align: center; font-weight: 700; padding-bottom: 20px; min-height: 1.6em; }
+
+/* events */
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 18px; }
+.ev { border-radius: 22px; overflow: hidden; text-align: left; padding: 0; display: flex; flex-direction: column; transition: transform .25s; }
+.ev:hover { transform: translateY(-4px); }
+.ev .cover { aspect-ratio: 4 / 3; background: var(--bg2) center / cover; position: relative; max-width: 100%; }
+.ev .cat { position: absolute; left: 12px; top: 12px; background: var(--glass-strong); border-radius: 99px; padding: 3px 12px; font-size: .78rem; font-weight: 800; }
+.ev .info { padding: 14px 16px 18px; display: grid; gap: 4px; }
+.ev h3 { font-size: 1.1rem; }
+.ev small { color: var(--muted); font-weight: 600; }
+.toolbar { display: flex; gap: 10px; flex-wrap: wrap; align-items: end; margin-block: 18px; }
+.toolbar .field { flex: 1 1 200px; }
+
+/* gallery */
+.masonry { columns: 4 220px; column-gap: 14px; }
+.ph { break-inside: avoid; margin-bottom: 14px; position: relative; border-radius: 16px; overflow: hidden; background: var(--bg2); cursor: zoom-in; }
+.ph img { width: 100%; height: auto; display: block; transition: transform .5s; user-select: none; -webkit-user-drag: none; -webkit-touch-callout: none; }
+.ph:hover img { transform: scale(1.06); }
+.ph .meta { position: absolute; inset: auto 0 0 0; padding: 30px 12px 11px; background: linear-gradient(transparent, rgba(0,0,0,.72)); color: #fff; display: flex; justify-content: space-between; align-items: end; gap: 8px; opacity: 0; transition: opacity .25s; }
+.ph:hover .meta, .ph:focus-within .meta { opacity: 1; }
+@media (hover: none) { .ph .meta { opacity: 1; } }
+.ph .meta b { font-size: .8rem; display: block; } .ph .meta small { font-size: .74rem; opacity: .85; }
+.addb { border: 0; border-radius: 99px; padding: 6px 12px; font-weight: 800; font-size: .8rem; background: #fff; color: #0d1424; white-space: nowrap; }
+.addb.in { background: var(--sun); }
+.skel { break-inside: avoid; margin-bottom: 14px; border-radius: 16px; background: linear-gradient(100deg, var(--bg2) 30%, var(--glass-strong) 50%, var(--bg2) 70%) 0 0 / 200% 100%; animation: sh 1.2s infinite linear; }
+@keyframes sh { to { background-position: -200% 0; } }
+
+/* lightbox, toast */
+.lb { position: fixed; inset: 0; z-index: 80; background: rgba(5,8,16,.78); display: grid; place-items: center; padding: max(16px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) max(16px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); }
+.lb .box { max-width: min(100%, 880px); max-height: 100%; overflow: auto; border-radius: 22px; background: var(--glass-strong); display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); border: 1px solid var(--line); }
+.lb img { width: 100%; height: 100%; max-height: 80vh; object-fit: contain; background: #0b0f1a; display: block; user-select: none; -webkit-user-drag: none; }
+.lb .side { padding: 22px; display: grid; gap: 10px; align-content: start; }
+@media (max-width: 700px) { .lb .box { grid-template-columns: 1fr; } .lb img { max-height: 52vh; } }
+.toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(18px + env(safe-area-inset-bottom, 0px)); z-index: 90; background: var(--ink); color: var(--bg); padding: 10px 18px; border-radius: 99px; font-weight: 700; max-width: calc(100% - 32px); text-align: center; }
+
+/* tables / lists */
+.tbl-wrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: .9rem; }
+th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { color: var(--muted); font-size: .76rem; letter-spacing: .06em; text-transform: uppercase; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+.cart-line { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.cart-line img { width: 64px; height: 64px; object-fit: cover; border-radius: 12px; }
+.two { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+@media (max-width: 800px) { .two { grid-template-columns: 1fr; } }
+.qr { width: min(100%, 260px); aspect-ratio: 1; border-radius: 18px; background: #fff; padding: 10px; display: block; margin-inline: auto; }
+.stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr)); gap: 12px; }
+.stat { border-radius: 18px; padding: 14px 16px; }
+.stat b { font-family: var(--f-display); font-size: 1.6rem; display: block; font-variant-numeric: tabular-nums; }
+.stat span { color: var(--muted); font-size: .8rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; }
+.tabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-block: 14px; }
+.drop { border: 2px dashed var(--line); border-radius: 20px; padding: 28px 16px; text-align: center; }
+.drop.over { border-color: var(--accent); background: var(--glass); }
+.bar { height: 10px; border-radius: 99px; background: var(--bg2); overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--accent); width: 0; transition: width .2s; }
+.thumbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 10px; }
+.thumbs figure { margin: 0; position: relative; }
+.thumbs img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 12px; display: block; }
+.thumbs figcaption { font-size: .72rem; color: var(--muted); font-weight: 700; }
+.thumbs .x { position: absolute; right: 6px; top: 6px; border: 0; border-radius: 99px; background: var(--bad); color: #fff; font-weight: 800; padding: 2px 9px; font-size: .75rem; }
+.foot { margin-top: 56px; padding-top: 22px; border-top: 1px solid var(--line); color: var(--muted); font-size: .9rem; display: flex; gap: 12px; justify-content: space-between; flex-wrap: wrap; }
+.foot a { color: var(--muted); }
+@media (prefers-reduced-motion: reduce) { .cf-card, .cf-dim, .ph img, .ev, .skel { transition: none; animation: none; } }
+</style>
+
+<div id="app"></div>
+<div id="lbRoot"></div>
+<div id="toast" class="toast" hidden></div>
+
+<script>
+(function () {
+"use strict";
+
+/* ---------- helpers ---------- */
+var $ = function (id) { return document.getElementById(id); };
+function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+function pad(n, w) { var s = String(n); while (s.length < w) s = "0" + s; return s; }
+function rm(n) { return "RM " + Number(n).toFixed(2); }
+var MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+function fmtDate(iso) { var p = String(iso).slice(0, 10).split("-"); return p.length < 3 ? iso : Number(p[2]) + " " + MONTHS[Number(p[1]) - 1] + " " + p[0]; }
+function fmtTime(ts) { var d = new Date(ts); return fmtDate(d.toISOString()) + ", " + pad(d.getHours(), 2) + ":" + pad(d.getMinutes(), 2); }
+var toastT;
+function toast(msg) { var t = $("toast"); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(function () { t.hidden = true; }, 3200); }
+
+/* ---------- storage (demo: this browser only) ---------- */
+var LS = "zzikro-demo-v1";
+var SAMPLE_EVENTS = [
+  { id: "ev1", name: "Annual Sports Day 2026", date: "2026-03-14", photographer: "Aiman H.", category: "Sports", seed: 11, count: 18, start: 1, pop: 140, sample: true },
+  { id: "ev2", name: "Teachers' Day 2026", date: "2026-05-16", photographer: "Nurul S.", category: "Ceremony", seed: 23, count: 14, start: 19, pop: 95, sample: true },
+  { id: "ev3", name: "Science and Innovation Fair", date: "2026-08-02", photographer: "Aiman H.", category: "Academic", seed: 37, count: 16, start: 33, pop: 110, sample: true },
+  { id: "ev4", name: "Form 5 Graduation Night", date: "2026-10-24", photographer: "Farah R.", category: "Ceremony", seed: 41, count: 20, start: 49, pop: 180, sample: true }
+];
+var DEFAULTS = {
+  settings: { school: "Your School Name", contact: "60123456789", footer: "ZZIKRO Media Club. Photos are for personal use only.", price: 2, logo: "", banner: "", qr: "" },
+  events: SAMPLE_EVENTS, orders: [], logs: [], counter: 0, deleted: [], nextPhoto: 69, cart: []
+};
+var db;
+try { db = JSON.parse(localStorage.getItem(LS)); } catch (e) { db = null; }
+if (!db || !db.settings) db = JSON.parse(JSON.stringify(DEFAULTS));
+function save() { try { localStorage.setItem(LS, JSON.stringify(db)); } catch (e) { /* storage full or blocked */ } }
+var uploaded = []; /* uploaded previews live in memory only */
+
+/* ---------- sample photo generator ---------- */
+function rng(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+var PALS = [["#ffb37a", "#ff6b6b", "#3a2a5c"], ["#9be7ff", "#4c8dff", "#18305f"], ["#ffe29a", "#ff9a5a", "#4a2c3f"], ["#b8f3c8", "#3fb28a", "#123b3a"], ["#f9c6e0", "#a77bff", "#2a2158"]];
+var SIZES = [[800, 1000], [800, 800], [900, 600], [700, 1000], [900, 675]];
+var KW = { Sports: ["running", "trophy", "house team", "sprint"], Ceremony: ["speech", "certificate", "applause", "memories"], Academic: ["project", "science", "exhibit", "lab"] };
+var CLASSES = ["4 Ibnu Sina", "4 Al-Biruni", "5 Ibnu Khaldun", "5 Al-Farabi", "3 Al-Khawarizmi", "3 Ibnu Rushd"];
+function svgFor(no, seed, W, H, clean) {
+  var r = rng(seed * 997 + no), p = PALS[Math.floor(r() * PALS.length)], i, s;
+  s = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + " " + H + '" width="' + W + '" height="' + H + '"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + p[0] + '"/><stop offset=".55" stop-color="' + p[1] + '"/><stop offset="1" stop-color="' + p[2] + '"/></linearGradient>';
+  s += '<pattern id="w" width="' + W * .5 + '" height="' + H * .2 + '" patternUnits="userSpaceOnUse" patternTransform="rotate(-24)"><text x="8" y="' + H * .11 + '" font-family="Arial,sans-serif" font-weight="700" font-size="' + W * .07 + '" fill="#fff" fill-opacity=".34">ZZIKRO</text></pattern></defs>';
+  s += '<rect width="100%" height="100%" fill="url(#g)"/>';
+  s += '<circle cx="' + W * (.2 + r() * .6) + '" cy="' + H * (.18 + r() * .2) + '" r="' + W * .09 + '" fill="#fff" fill-opacity=".78"/>';
+  for (i = 0; i < 7; i++) s += '<circle cx="' + r() * W + '" cy="' + r() * H * .6 + '" r="' + (W * (.02 + r() * .05)) + '" fill="#fff" fill-opacity="' + (.08 + r() * .1) + '"/>';
+  s += '<path d="M0 ' + H * .72 + " Q" + W * .3 + " " + H * (.52 + r() * .12) + " " + W * .6 + " " + H * .72 + " T" + W + " " + H * .66 + " V" + H + ' H0Z" fill="#000" fill-opacity=".28"/>';
+  s += '<path d="M0 ' + H * .84 + " Q" + W * .4 + " " + H * (.7 + r() * .1) + " " + W * .75 + " " + H * .85 + " T" + W + " " + H * .8 + " V" + H + ' H0Z" fill="#000" fill-opacity=".4"/>';
+  var n = 3 + Math.floor(r() * 3);
+  for (i = 0; i < n; i++) { var x = W * (.12 + r() * .76), hh = H * (.13 + r() * .06), hr = hh * .26; s += '<g fill="#0b0f1a" fill-opacity=".82"><circle cx="' + x + '" cy="' + (H * .9 - hh) + '" r="' + hr + '"/><rect x="' + (x - hr * 1.3) + '" y="' + (H * .9 - hh + hr * 1.2) + '" width="' + hr * 2.6 + '" height="' + (hh - hr * 1.2) + '" rx="' + hr + '"/></g>'; }
+  if (!clean) s += '<rect width="100%" height="100%" fill="url(#w)"/>';
+  if (!clean) s += '<text x="' + (W - 14) + '" y="' + (H - 14) + '" text-anchor="end" font-family="Arial,sans-serif" font-weight="700" font-size="' + W * .035 + '" fill="#fff" fill-opacity=".85">HS26-' + pad(no, 6) + "</text></svg>";
+  return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(s);
+}
+var cache = {};
+function makeSample(ev, no) {
+  if (cache[no]) return cache[no];
+  var r = rng(no * 31 + ev.seed), sz = SIZES[Math.floor(r() * SIZES.length)], kws = KW[ev.category] || [];
+  return cache[no] = { no: no, id: "HS26-" + pad(no, 6), eventId: ev.id, date: ev.date, photographer: ev.photographer, cls: CLASSES[Math.floor(r() * CLASSES.length)], tags: [kws[Math.floor(r() * kws.length)], kws[Math.floor(r() * kws.length)]], w: sz[0], h: sz[1], src: svgFor(no, ev.seed, sz[0], sz[1]), clean: svgFor(no, ev.seed, sz[0], sz[1], true) };
+}
+function allPhotos() {
+  var out = [];
+  db.events.forEach(function (ev) { if (!ev.sample) return; for (var i = 0; i < ev.count; i++) { var no = ev.start + i; if (db.deleted.indexOf(no) < 0) out.push(makeSample(ev, no)); } });
+  uploaded.forEach(function (p) { if (evById(p.eventId)) out.push(p); });
+  return out;
+}
+function evById(id) { return db.events.filter(function (e) { return e.id === id; })[0]; }
+function photoById(id) { return allPhotos().filter(function (p) { return p.id === id; })[0]; }
+function photosOf(evId) { return allPhotos().filter(function (p) { return p.eventId === evId; }); }
+
+/* ---------- state ---------- */
+var S = {
+  q: "", evFilter: "all", limit: 12, loading: false, evq: "", evsort: "new", evcat: "All",
+  form: { name: "", cls: "", agree: false }, errors: {},
+  currentOrder: null, statusCode: "", statusMsg: "", lb: null,
+  admin: { in: false, tab: "ov", oq: "", pq: "", view: null, editEv: null, last: 0, msg: "" }
+};
+var UP = { eventId: "", photographer: "", queue: [], total: 0, done: 0, failed: 0, bytes: 0, start: 0, active: 0 };
+var obs = null;
+var ROUTES = ["home", "events", "gallery", "about", "contact", "cart", "checkout", "pay", "status", "admin"];
+function route() { var r = (location.hash || "#home").slice(1); return ROUTES.indexOf(r) < 0 ? "home" : r; }
+
+/* ---------- theme ---------- */
+try { var th = localStorage.getItem("zzikro-theme"); if (th) document.documentElement.setAttribute("data-theme", th); } catch (e) { /* ignore */ }
+function toggleTheme() {
+  var cur = document.documentElement.getAttribute("data-theme");
+  if (!cur) cur = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  var next = cur === "dark" ? "light" : "dark";
+  document.documentElement.setAttribute("data-theme", next);
+  try { localStorage.setItem("zzikro-theme", next); } catch (e) { /* ignore */ }
+}
+
+/* ---------- views ---------- */
+var LOGO_SVG = '<svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="11" fill="currentColor"/><circle cx="20" cy="20" r="9" fill="none" stroke="var(--bg)" stroke-width="3"/><circle cx="20" cy="20" r="3.4" fill="#ffc83d"/></svg>';
+function header(r) {
+  var s = db.settings;
+  var links = [["home", "Home"], ["events", "Events"], ["gallery", "Gallery"], ["about", "About"], ["contact", "Contact"], ["status", "Order Status"]];
+  return '<header class="hdr glass"><a class="brand" href="#home">' + (s.logo ? '<img src="' + esc(s.logo) + '" alt="">' : LOGO_SVG) + "<span>ZZIKRO</span></a>" +
+    '<nav class="nav" aria-label="Main">' + links.map(function (l) { return '<a href="#' + l[0] + '"' + (r === l[0] ? ' aria-current="page"' : "") + ">" + l[1] + "</a>"; }).join("") + "</nav>" +
+    '<button class="ibtn" data-act="theme" aria-label="Toggle dark mode">Theme</button>' +
+    '<a class="ibtn" href="#cart" style="text-decoration:none;color:inherit">Cart <span class="badge" id="cartCount">' + db.cart.length + "</span></a></header>";
+}
+function footer() {
+  return '<footer class="foot"><span>' + esc(db.settings.footer) + " · " + esc(db.settings.school) + '</span><a href="#admin">ZZIKRO members</a></footer>';
+}
+
+function latestEvent() { return db.events.slice().sort(function (a, b) { return a.date < b.date ? 1 : -1; })[0]; }
+function coverStyle(ev) { var p = photosOf(ev.id)[0]; return p ? 'style="background-image:url(&quot;' + p.src + '&quot;)"' : ""; }
+
+function eventCard(ev) {
+  return '<button class="ev glass" data-act="event-open" data-ev="' + esc(ev.id) + '"><div class="cover" ' + coverStyle(ev) + '><span class="cat">' + esc(ev.category) + '</span></div><div class="info"><h3>' + esc(ev.name) + "</h3><small>" + fmtDate(ev.date) + " · " + photosOf(ev.id).length + " photos</small><small>Photographer: " + esc(ev.photographer) + "</small></div></button>";
+}
+
+function cfPhotos() {
+  var out = [], evs = db.events.slice().sort(function (a, b) { return a.date < b.date ? 1 : -1; });
+  evs.forEach(function (ev) { var p = photosOf(ev.id).filter(function (x) { return x.w === x.h || x.w > x.h; }); if (p[0]) out.push(p[0]); });
+  var rest = allPhotos().filter(function (p) { return out.indexOf(p) < 0; });
+  while (out.length < 5 && rest.length) out.push(rest.shift());
+  return out.slice(0, 6);
+}
+
+function viewHome() {
+  var s = db.settings, ev = db.events.slice().sort(function (a, b) { return a.date < b.date ? 1 : -1; }).slice(0, 3);
+  CF.items = cfPhotos();
+  return '<section class="hero glass" ' + (s.banner ? 'style="background-image:linear-gradient(var(--glass),var(--glass)),url(' + esc(s.banner) + ')"' : "") + '><div class="inner"><span class="eyebrow"><i></i>' + esc(s.school) + "</span><h1>ZZIKRO PHOTO STORE</h1><p>Find Your School Memories</p>" +
+    '<div class="row" style="justify-content:center"><a class="btn" href="#events">Browse Events</a><button class="btn ghost" data-act="latest">Latest Event</button></div></div>' +
+    '<div class="cf" id="cf" tabindex="0" role="group" aria-roledescription="carousel" aria-label="Featured photos"><div class="cf-stage">' +
+    CF.items.map(function (p, i) { return '<div class="cf-card" data-cf="' + i + '"><img src="' + p.src + '" alt="Preview ' + esc(p.id) + '" draggable="false"><div class="cf-dim"></div></div>'; }).join("") +
+    '</div></div><div class="cf-cap" id="cfCap"></div></section>' +
+    '<section class="sec"><h2>Latest events</h2><p class="muted">Pick an event, add your photos to the cart and send the order to ZZIKRO.</p><div class="grid" style="margin-top:16px">' + ev.map(eventCard).join("") + "</div></section>" +
+    '<section class="sec"><h2>How it works</h2><div class="grid" style="margin-top:12px">' +
+    [["Pick", "Browse events and add watermarked previews to your cart."], ["Order", "Fill in your details and get an order code like ZZ-2026-000001."], ["Pay and download", "Pay by DuitNow QR, message ZZIKRO, then download HD photos once approved."]].map(function (x, i) { return '<div class="card glass"><span class="eyebrow">Step ' + (i + 1) + "</span><h3 style=\"margin:6px 0\">" + x[0] + '</h3><p class="muted" style="margin:0">' + x[1] + "</p></div>"; }).join("") + "</div></section>";
+}
+
+function viewEvents() {
+  return '<section class="sec"><h2>Events</h2><p class="muted">Every school event photographed by ZZIKRO.</p>' +
+    '<div class="toolbar"><label class="field">Search events<input id="evq" data-live="evq" type="search" placeholder="Event name or photographer" value="' + esc(S.evq) + '"></label>' +
+    '<label class="field" style="flex:0 1 170px">Sort<select id="evsort" data-live="evsort"><option value="new"' + (S.evsort === "new" ? " selected" : "") + '>Newest</option><option value="old"' + (S.evsort === "old" ? " selected" : "") + '>Oldest</option><option value="pop"' + (S.evsort === "pop" ? " selected" : "") + ">Popular</option></select></label></div>" +
+    '<div class="chips" id="evchips">' + chips(["All"].concat(cats()), S.evcat) + '</div><div class="grid" id="evgrid" style="margin-top:18px">' + eventGrid() + "</div></section>";
+}
+function cats() { var c = []; db.events.forEach(function (e) { if (c.indexOf(e.category) < 0) c.push(e.category); }); return c; }
+function chips(list, cur) { return list.map(function (c) { return '<button class="chip" data-act="evcat" data-cat="' + esc(c) + '" aria-pressed="' + (c === cur) + '">' + esc(c) + "</button>"; }).join(""); }
+function eventGrid() {
+  var q = S.evq.toLowerCase(), list = db.events.filter(function (e) { return (S.evcat === "All" || e.category === S.evcat) && (!q || (e.name + " " + e.photographer).toLowerCase().indexOf(q) >= 0); });
+  list.sort(function (a, b) { return S.evsort === "old" ? (a.date > b.date ? 1 : -1) : S.evsort === "pop" ? b.pop - a.pop : (a.date < b.date ? 1 : -1); });
+  return list.length ? list.map(eventCard).join("") : '<p class="muted">No events match your search.</p>';
+}
+
+function matchPhoto(p, q) {
+  if (!q) return true; q = q.toLowerCase();
+  var ev = evById(p.eventId);
+  return (p.id + " " + p.photographer + " " + p.cls + " " + p.tags.join(" ") + " " + (ev ? ev.name : "") + " " + p.date + " " + fmtDate(p.date)).toLowerCase().indexOf(q) >= 0;
+}
+function galleryList() {
+  return allPhotos().filter(function (p) { return (S.evFilter === "all" || p.eventId === S.evFilter) && matchPhoto(p, S.q); });
+}
+function viewGallery() {
+  return '<section class="sec"><h2>Gallery</h2><p class="muted">Previews are watermarked. HD photos unlock after your order is approved.</p>' +
+    '<div class="toolbar"><label class="field">Search photos<input id="gq" data-live="gq" type="search" placeholder="Photo ID, photographer, keyword, class, event or date" value="' + esc(S.q) + '"></label>' +
+    '<label class="field" style="flex:0 1 260px">Event<select id="gev" data-live="gev"><option value="all">All events</option>' + db.events.map(function (e) { return '<option value="' + esc(e.id) + '"' + (S.evFilter === e.id ? " selected" : "") + ">" + esc(e.name) + "</option>"; }).join("") + "</select></label></div>" +
+    '<div id="gres">' + galleryBody() + "</div></section>";
+}
+function photoCard(p) {
+  var inCart = db.cart.indexOf(p.id) >= 0;
+  return '<figure class="ph" style="margin:0 0 14px" data-act="open" data-id="' + p.id + '"><img src="' + p.src + '" alt="Photo ' + p.id + '" loading="lazy" draggable="false" style="aspect-ratio:' + p.w + " / " + p.h + '"><figcaption class="meta"><span><b>' + p.id + "</b><small>" + esc(p.photographer) + '</small></span><button class="addb' + (inCart ? " in" : "") + '" data-act="add" data-id="' + p.id + '">' + (inCart ? "In cart" : "Add To Cart") + "</button></figcaption></figure>";
+}
+function galleryBody() {
+  if (S.loading) return '<div class="masonry">' + [220, 300, 180, 260, 320, 200, 240, 280].map(function (h) { return '<div class="skel" style="height:' + h + 'px"></div>'; }).join("") + "</div>";
+  var list = galleryList(), shown = list.slice(0, S.limit);
+  if (!list.length) return '<p class="muted">No photos match. Try another keyword.</p>';
+  return '<div class="masonry">' + shown.map(photoCard).join("") + "</div>" + (shown.length < list.length ? '<div id="sentinel" style="padding:20px;text-align:center"><button class="btn ghost" data-act="more">Load more (' + (list.length - shown.length) + " left)</button></div>" : '<p class="muted" style="text-align:center">' + list.length + " photos</p>");
+}
+
+function viewAbout() { return '<section class="sec" style="max-width:720px"><h2>About ZZIKRO</h2><p>ZZIKRO is the school media club. We photograph school events and produce the school magazine.</p><p>This store lets students browse event photos and request HD copies. Only ZZIKRO members can upload photos, approve orders and release HD downloads.</p></section>'; }
+function viewContact() {
+  var n = db.settings.contact;
+  return '<section class="sec" style="max-width:720px"><h2>Contact ZZIKRO</h2><p>Message a ZZIKRO member on WhatsApp for payment checks or download problems.</p><div class="card glass" style="margin-top:14px"><b>WhatsApp</b><div style="font-size:1.3rem;font-weight:700;margin:6px 0">+' + esc(n) + '</div><div class="row"><a class="btn" href="https://wa.me/' + esc(n) + '" target="_blank" rel="noopener">Open WhatsApp</a><button class="btn ghost" data-act="copy" data-v="+' + esc(n) + '">Copy number</button></div></div></section>';
+}
+
+function cartTotal() { return db.cart.length * db.settings.price; }
+function viewCart() {
+  var items = db.cart.map(photoById).filter(Boolean);
+  return '<section class="sec"><h2>Shopping Cart</h2>' + (!items.length ? '<p class="muted">Your cart is empty.</p><a class="btn" href="#gallery">Browse Gallery</a>' :
+    '<div class="two" style="margin-top:14px"><div class="card glass">' + items.map(function (p) { return '<div class="cart-line"><img src="' + p.src + '" alt=""><div style="min-width:0"><b>' + p.id + '</b><div class="muted" style="font-size:.86rem">' + esc((evById(p.eventId) || {}).name) + " · Qty 1</div></div><div style=\"text-align:right\"><b>" + rm(db.settings.price) + '</b><br><button class="btn ghost sm" data-act="remove" data-id="' + p.id + '">Remove</button></div></div>'; }).join("") + '</div><div class="card glass"><h3>Order summary</h3><p class="muted">' + items.length + ' photo(s)</p><div class="row" style="justify-content:space-between;font-size:1.3rem;font-weight:800;margin:10px 0"><span>Total</span><span>' + rm(cartTotal()) + '</span></div><a class="btn" style="width:100%" href="#checkout">Continue</a></div></div>') + "</section>";
+}
+
+function viewCheckout() {
+  if (!db.cart.length) return '<section class="sec"><h2>Checkout</h2><p class="muted">Your cart is empty.</p><a class="btn" href="#gallery">Browse Gallery</a></section>';
+  var f = S.form, e = S.errors;
+  function fld(id, label, type, ph) { return '<label class="field">' + label + '<input id="f_' + id + '" data-form="' + id + '" type="' + type + '" placeholder="' + ph + '" value="' + esc(f[id]) + '">' + (e[id] ? '<span class="err">' + e[id] + "</span>" : "") + "</label>"; }
+  return '<section class="sec" style="max-width:720px"><h2>Your details</h2><p class="muted">ZZIKRO uses these to verify your order.</p><form class="card glass" data-submit="checkout" style="display:grid;gap:14px;margin-top:14px" novalidate>' +
+    fld("name", "Full Name", "text", "As in your school record") + fld("cls", "Class", "text", "e.g. 4 Ibnu Sina") +
+    '<label style="display:flex;gap:10px;align-items:flex-start"><input id="f_agree" data-form="agree" type="checkbox" style="margin-top:5px"' + (f.agree ? " checked" : "") + '><span>I confirm that the information provided is accurate and I agree not to misuse or redistribute the purchased photos without permission.</span></label>' + (e.agree ? '<span class="field"><span class="err">' + e.agree + "</span></span>" : "") +
+    '<div class="row" style="justify-content:space-between"><b>' + db.cart.length + " photo(s) · " + rm(cartTotal()) + '</b><button class="btn" type="submit">Generate Order Code</button></div></form></section>';
+}
+
+function qrSvg() {
+  var r = rng(7), s = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 29 29"><rect width="29" height="29" fill="#fff"/>';
+  for (var y = 0; y < 29; y++) for (var x = 0; x < 29; x++) { var corner = (x < 8 && y < 8) || (x > 20 && y < 8) || (x < 8 && y > 20); if (!corner && r() > .52) s += '<rect x="' + x + '" y="' + y + '" width="1" height="1" fill="#111"/>'; }
+  [[0, 0], [22, 0], [0, 22]].forEach(function (c) { s += '<rect x="' + c[0] + '" y="' + c[1] + '" width="7" height="7" fill="#111"/><rect x="' + (c[0] + 1) + '" y="' + (c[1] + 1) + '" width="5" height="5" fill="#fff"/><rect x="' + (c[0] + 2) + '" y="' + (c[1] + 2) + '" width="3" height="3" fill="#111"/>'; });
+  return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(s + "</svg>");
+}
+function orderByCode(c) { c = String(c || "").trim().toUpperCase(); return db.orders.filter(function (o) { return o.code === c; })[0]; }
+function waLink(o) {
+  var msg = "Hello ZZIKRO,\n\nName:\n" + o.name + "\n\nClass:\n" + o.cls + "\n\nOrder Code:\n" + o.code + "\n\nI have completed the payment.\nReceipt attached.\nPlease verify my order.";
+  return "https://wa.me/" + db.settings.contact + "?text=" + encodeURIComponent(msg);
+}
+function viewPay() {
+  var o = orderByCode(S.currentOrder);
+  if (!o) return '<section class="sec"><h2>Payment</h2><p class="muted">No active order. Check an existing order on the status page.</p><a class="btn" href="#status">Order Status</a></section>';
+  var paid = o.status !== "waiting_payment";
+  return '<section class="sec"><h2>Payment</h2><div class="card glass" style="margin-top:12px;max-width:520px"><span class="eyebrow">Your order code</span><div class="row" style="justify-content:space-between;margin-top:6px"><b id="ocode" style="font-family:var(--f-display);font-size:1.5rem;letter-spacing:.02em;user-select:all">' + o.code + '</b><button class="btn sm" data-act="copy" data-v="' + o.code + '">Copy code</button></div><p class="muted" style="margin:8px 0 0;font-size:.9rem">Save this code. You need it to check your order and download your photos.</p></div><div class="two" style="margin-top:14px"><div class="card glass"><img class="qr" src="' + esc(db.settings.qr || qrSvg()) + '" alt="DuitNow QR code">' + (db.settings.qr ? "" : '<p class="note" style="margin-top:12px">Placeholder QR for this preview. An admin uploads the real DuitNow QR in Settings.</p>') + '<div style="text-align:center;font-size:1.5rem;font-weight:800;margin-top:12px">' + rm(o.total) + '</div></div><div class="card glass"><h3>How to pay</h3><ol style="padding-left:20px;display:grid;gap:6px"><li>Scan the QR with your banking app.</li><li>Complete the payment.</li><li>Screenshot the receipt.</li><li>Contact a ZZIKRO member on WhatsApp.</li></ol><div style="display:grid;gap:10px;margin-top:14px">' +
+    (paid ? '<span class="pill ' + o.status + '" style="justify-self:start">' + statusLabel(o.status) + "</span>" : '<button class="btn" data-act="paid">I Have Paid</button>') +
+    '<a class="btn ok" href="' + esc(waLink(o)) + '" target="_blank" rel="noopener">Send on WhatsApp</a><a class="btn ghost" href="#status">Check order status</a></div></div></div></section>';
+}
+
+function statusLabel(s) { return { waiting_payment: "Waiting Payment", waiting_verification: "Waiting Verification", approved: "Approved", rejected: "Rejected", downloaded: "Downloaded" }[s] || s; }
+var DAY = 86400000;
+function viewStatus() {
+  var o = S.statusCode ? orderByCode(S.statusCode) : null, body = "";
+  if (S.statusCode && !o) body = '<p class="note" style="margin-top:14px">No order found for that code. Check the code and try again.</p>';
+  if (o) {
+    var exp = o.approvedAt ? o.approvedAt + 7 * DAY : 0, expired = exp && Date.now() > exp, left = 3 - (o.downloads || 0);
+    body = '<div class="card glass" style="margin-top:14px;display:grid;gap:10px"><div class="row" style="justify-content:space-between"><span class="row"><b style="font-size:1.1rem;user-select:all">' + o.code + '</b><button class="btn ghost sm" data-act="copy" data-v="' + o.code + '">Copy</button></span><span class="pill ' + o.status + '">' + statusLabel(o.status) + "</span></div><div class=\"muted\">" + esc(o.name) + " · " + esc(o.cls) + " · " + o.items.length + " photo(s) · " + rm(o.total) + "</div>";
+    if (o.status === "waiting_payment") body += '<a class="btn" href="#pay" data-act="topay" data-code="' + o.code + '">Go to payment</a>';
+    if (o.status === "waiting_verification") body += '<p class="muted" style="margin:0">ZZIKRO is checking your receipt. This usually takes a day.</p>';
+    if (o.status === "rejected") body += '<p class="note" style="color:var(--bad);margin:0"><b>Rejected.</b> Reason: ' + esc(o.rejectReason || "Not specified") + ". Please contact ZZIKRO.</p>";
+    if (o.status === "approved" || o.status === "downloaded") {
+      if (expired || left <= 0) body += '<p class="note" style="margin:0">' + (expired ? "This download link has expired." : "You have used all 3 downloads.") + " Please contact ZZIKRO.</p>";
+      else body += '<p class="muted" style="margin:0">' + left + " download(s) left · link expires " + fmtDate(new Date(exp).toISOString()) + '</p><div class="thumbs dlok">' + o.items.map(function (id) { var p = photoById(id); return '<figure><img src="' + (p ? (p.orig || p.clean || p.src) : "") + '" alt="' + id + '"><figcaption>' + id + '</figcaption><button class="btn sm" style="margin-top:6px;width:100%" data-act="dl" data-code="' + o.code + '" data-id="' + id + '">Download (No Watermark)</button></figure>'; }).join("") + '</div>';
+    }
+    body += "</div>";
+  }
+  return '<section class="sec" style="max-width:760px"><h2>Order Status</h2><p class="muted">Enter the order code you received at checkout.</p><form class="row" data-submit="status" style="margin-top:14px;flex-wrap:nowrap"><input class="inp" id="scode" placeholder="ZZ-2026-000001" value="' + esc(S.statusCode) + '" autocomplete="off"><button class="btn" type="submit">Check</button></form>' + body + "</section>";
+}
+
+/* ---------- admin ---------- */
+function viewAdmin() {
+  if (!S.admin.in) return '<section class="sec" style="max-width:460px;margin-inline:auto"><h2>ZZIKRO Admin</h2><p class="muted">Members only.</p><form class="card glass" data-submit="login" style="display:grid;gap:12px;margin-top:14px"><label class="field">Password<input id="apw" type="password" autocomplete="current-password"></label><button class="btn" type="submit">Log in</button>' + (S.admin.msg ? '<span class="err" style="color:var(--bad);font-weight:700">' + esc(S.admin.msg) + "</span>" : "") + '</form><p class="note" style="margin-top:14px">Preview mode: any password works here, because a real password cannot be kept safely inside a web page. On the live site the password comes from a server-side environment variable, sessions expire after 30 minutes idle and failed logins are rate limited.</p></section>';
+  var tabs = [["ov", "Overview"], ["orders", "Orders"], ["upload", "Upload"], ["events", "Events"], ["photos", "Photos"], ["logs", "Download Logs"], ["settings", "Settings"]];
+  return '<section class="sec"><div class="row" style="justify-content:space-between"><h2>Admin Dashboard</h2><button class="btn ghost sm" data-act="a-logout">Log out</button></div><div class="tabs">' + tabs.map(function (t) { return '<button class="chip" data-act="a-tab" data-tab="' + t[0] + '" aria-pressed="' + (S.admin.tab === t[0]) + '">' + t[1] + "</button>"; }).join("") + '</div><div id="atab">' + adminTab() + "</div></section>";
+}
+function adminTab() { return { ov: tabOv, orders: tabOrders, upload: tabUpload, events: tabEvents, photos: tabPhotos, logs: tabLogs, settings: tabSettings }[S.admin.tab](); }
+function revenue() { return db.orders.filter(function (o) { return o.status === "approved" || o.status === "downloaded"; }).reduce(function (a, o) { return a + o.total; }, 0); }
+function tabOv() {
+  var ph = allPhotos(), pend = db.orders.filter(function (o) { return o.status === "waiting_verification"; }).length, appr = db.orders.filter(function (o) { return o.status === "approved" || o.status === "downloaded"; }).length;
+  var gb = (ph.length * 4.4 / 1024).toFixed(2);
+  var st = [["Events", db.events.length], ["Photos", ph.length], ["Pending Orders", pend], ["Approved Orders", appr], ["Downloads", db.logs.length], ["Revenue", rm(revenue())], ["Storage (estimate)", gb + " GB"]];
+  return '<div class="stats">' + st.map(function (x) { return '<div class="stat glass"><b>' + x[1] + "</b><span>" + x[0] + "</span></div>"; }).join("") + '</div><div class="two" style="margin-top:18px"><div class="card glass"><h3 style="margin-bottom:10px">Recent uploads</h3><div class="thumbs">' + ph.slice(-6).reverse().map(function (p) { return '<figure><img src="' + p.src + '" alt=""><figcaption>' + p.id + "</figcaption></figure>"; }).join("") + '</div></div><div class="card glass"><h3 style="margin-bottom:10px">Recent orders</h3>' + (db.orders.length ? db.orders.slice(-5).reverse().map(function (o) { return '<div class="row" style="justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line)"><span><b>' + o.code + "</b><br><small class=\"muted\">" + esc(o.name) + '</small></span><span class="pill ' + o.status + '">' + statusLabel(o.status) + "</span></div>"; }).join("") : '<p class="muted">No orders yet. Place one as a student to see it here.</p>') + "</div></div>";
+}
+function ordersTable() {
+  var q = S.admin.oq.toLowerCase(), list = db.orders.filter(function (o) { return !q || (o.code + o.name + o.cls).toLowerCase().indexOf(q) >= 0; }).slice().reverse();
+  if (!list.length) return '<p class="muted">No orders found.</p>';
+  return '<div class="tbl-wrap"><table><thead><tr><th>Order</th><th>Student</th><th class="num">Photos</th><th class="num">Total</th><th>Status</th><th></th></tr></thead><tbody>' + list.map(function (o) { return "<tr><td><b>" + o.code + '</b><br><small class="muted">' + fmtTime(o.created) + "</small></td><td>" + esc(o.name) + "<br><small class=\"muted\">" + esc(o.cls) + '</small></td><td class="num">' + o.items.length + '</td><td class="num">' + rm(o.total) + '</td><td><span class="pill ' + o.status + '">' + statusLabel(o.status) + '</span></td><td><button class="btn ghost sm" data-act="a-view" data-code="' + o.code + '">Review</button></td></tr>'; }).join("") + "</tbody></table></div>";
+}
+function orderPanel() {
+  var o = orderByCode(S.admin.view); if (!o) return "";
+  var canAct = o.status === "waiting_verification" || o.status === "waiting_payment";
+  return '<div class="card glass" style="margin-top:16px"><div class="row" style="justify-content:space-between"><h3>' + o.code + '</h3><button class="btn ghost sm" data-act="a-close">Close</button></div><p class="muted">' + esc(o.name) + " · " + esc(o.cls) + "<br>Receipt: sent by the student on WhatsApp, check it there before approving.</p><div class=\"thumbs\">" + o.items.map(function (id) { var p = photoById(id); return '<figure><img src="' + (p ? p.src : "") + '" alt=""><figcaption>' + id + "</figcaption></figure>"; }).join("") + "</div>" +
+    (canAct ? '<div class="row" style="margin-top:14px"><button class="btn ok" data-act="a-approve" data-code="' + o.code + '">Approve</button><input class="inp" id="rej" placeholder="Rejection reason" style="flex:1 1 200px;width:auto"><button class="btn bad" data-act="a-reject" data-code="' + o.code + '">Reject</button></div>' : '<p class="muted" style="margin-top:12px">Status: ' + statusLabel(o.status) + (o.rejectReason ? " · " + esc(o.rejectReason) : "") + "</p>") + "</div>";
+}
+function tabOrders() { return '<label class="field" style="max-width:360px">Search orders<input id="oq" data-live="oq" type="search" placeholder="Code, name or class" value="' + esc(S.admin.oq) + '"></label><div id="otbl" style="margin-top:14px">' + ordersTable() + '</div><div id="opanel">' + orderPanel() + "</div>"; }
+
+function tabUpload() {
+  return '<div class="card glass"><div class="two"><label class="field">Event<select id="upEv" data-up="eventId">' + (db.events.length ? db.events.map(function (e) { return '<option value="' + esc(e.id) + '"' + (UP.eventId === e.id ? " selected" : "") + ">" + esc(e.name) + "</option>"; }).join("") : "<option value=\"\">Create an event first</option>") + '</select></label><label class="field">Photographer<input id="upPh" data-up="photographer" value="' + esc(UP.photographer) + '" placeholder="Photographer name"></label></div>' +
+    '<div class="drop" id="drop" style="margin-top:14px"><b>Drag and drop photos here</b><p class="muted" style="margin:6px 0 14px">Previews are resized, watermarked and given IDs automatically. Four files process in parallel.</p><div class="row" style="justify-content:center"><button class="btn" data-act="pick-files">Choose photos</button><button class="btn ghost" data-act="pick-folder">Choose folder</button></div><input id="fileIn" type="file" accept="image/*" multiple hidden><input id="dirIn" type="file" accept="image/*" webkitdirectory multiple hidden></div><div id="upBox" style="margin-top:14px">' + upHtml() + '</div><p class="note" style="margin-top:14px">Preview build: processed images stay in this tab and disappear on reload. The live site streams the originals to private storage and keeps only the watermarked preview public.</p></div>';
+}
+function upHtml() {
+  if (!UP.total) return '<p class="muted">No uploads yet.</p>';
+  var el = Math.max(1, (Date.now() - UP.start) / 1000), fin = UP.done + UP.failed, pct = Math.round(fin / UP.total * 100), rate = UP.done / el, eta = rate > 0 ? Math.ceil((UP.total - fin) / rate) : 0;
+  return '<div class="bar"><i style="width:' + pct + '%"></i></div><div class="row" style="justify-content:space-between;margin-top:8px"><b>' + pct + "% · " + UP.done + "/" + UP.total + " done</b><span class=\"muted\">" + rate.toFixed(1) + " files/s · " + (fin >= UP.total ? "finished" : "about " + eta + "s left") + "</span></div>" + (UP.failed ? '<div class="row" style="margin-top:8px"><span style="color:var(--bad);font-weight:700">' + UP.failed + ' failed</span><button class="btn ghost sm" data-act="retry">Retry failed</button></div>' : "");
+}
+function tabEvents() {
+  var e = S.admin.editEv ? evById(S.admin.editEv) : null;
+  return '<form class="card glass" data-submit="event" style="display:grid;gap:12px"><h3>' + (e ? "Edit event" : "Create event") + '</h3><div class="two"><label class="field">Event name<input id="en" value="' + esc(e ? e.name : "") + '" required></label><label class="field">Date<input id="ed" type="date" value="' + esc(e ? e.date : "") + '" required></label></div><div class="two"><label class="field">Photographer<input id="ep" value="' + esc(e ? e.photographer : "") + '" required></label><label class="field">Category<input id="ec" value="' + esc(e ? e.category : "") + '" placeholder="Sports, Ceremony..." required></label></div><div class="row"><button class="btn" type="submit">' + (e ? "Save changes" : "Create event") + "</button>" + (e ? '<button class="btn ghost" type="button" data-act="a-cancel">Cancel</button>' : "") + '</div></form><div class="tbl-wrap" style="margin-top:16px"><table><thead><tr><th>Event</th><th>Date</th><th class="num">Photos</th><th></th></tr></thead><tbody>' + db.events.map(function (v) { return "<tr><td><b>" + esc(v.name) + '</b><br><small class="muted">' + esc(v.photographer) + " · " + esc(v.category) + "</small></td><td>" + fmtDate(v.date) + '</td><td class="num">' + photosOf(v.id).length + '</td><td style="white-space:nowrap"><button class="btn ghost sm" data-act="a-edit" data-ev="' + v.id + '">Edit</button> <button class="btn bad sm" data-act="a-delev" data-ev="' + v.id + '">Delete</button></td></tr>'; }).join("") + "</tbody></table></div>";
+}
+function photoGridAdmin() {
+  var list = allPhotos().filter(function (p) { return matchPhoto(p, S.admin.pq); }).slice(0, 60);
+  return list.length ? '<div class="thumbs">' + list.map(function (p) { return '<figure><img src="' + p.src + '" alt=""><button class="x" data-act="a-delph" data-id="' + p.id + '" aria-label="Delete ' + p.id + '">Delete</button><figcaption>' + p.id + "</figcaption></figure>"; }).join("") + "</div>" : '<p class="muted">No photos found.</p>';
+}
+function tabPhotos() { return '<label class="field" style="max-width:360px">Search photos<input id="pq" data-live="pq" type="search" placeholder="ID, event, photographer" value="' + esc(S.admin.pq) + '"></label><p class="muted">Showing up to 60 results.</p><div id="pgrid">' + photoGridAdmin() + "</div>"; }
+function tabLogs() {
+  if (!db.logs.length) return '<p class="muted">No downloads recorded yet.</p>';
+  return '<div class="tbl-wrap"><table><thead><tr><th>Time</th><th>Student</th><th>Order</th><th class="num">Count</th><th>Device</th></tr></thead><tbody>' + db.logs.slice().reverse().map(function (l) { return "<tr><td>" + fmtTime(l.time) + "</td><td>" + esc(l.name) + '<br><small class="muted">' + esc(l.cls) + "</small></td><td>" + l.code + " · " + l.photo + '</td><td class="num">' + l.count + "/3</td><td><small>" + esc(l.device) + "</small></td></tr>"; }).join("") + "</tbody></table></div>";
+}
+function tabSettings() {
+  var s = db.settings;
+  function img(k, label) { return '<div class="field">' + label + '<div class="row">' + (s[k] ? '<img src="' + esc(s[k]) + '" alt="" style="height:44px;border-radius:8px;background:#fff">' : '<span class="muted" style="font-weight:500">None set</span>') + '<input type="file" accept="image/*" data-img="' + k + '" class="inp" style="flex:1 1 180px;width:auto">' + (s[k] ? '<button class="btn ghost sm" type="button" data-act="a-clear" data-k="' + k + '">Remove</button>' : "") + "</div></div>"; }
+  return '<form class="card glass" data-submit="settings" style="display:grid;gap:14px;max-width:760px"><div class="two"><label class="field">School name<input id="s_school" value="' + esc(s.school) + '"></label><label class="field">Contact number (WhatsApp, no +)<input id="s_contact" value="' + esc(s.contact) + '"></label></div><div class="two"><label class="field">Price per photo (RM)<input id="s_price" type="number" min="0" step="0.5" value="' + s.price + '"></label><label class="field">Footer information<input id="s_footer" value="' + esc(s.footer) + '"></label></div>' + img("logo", "Website logo") + img("banner", "Homepage banner") + img("qr", "Payment QR (DuitNow)") + '<div><button class="btn" type="submit">Save changes</button></div></form>';
+}
+
+/* ---------- render ---------- */
+var CF = { active: 0, lock: false, items: [] };
+function render() {
+  var r = route(), v;
+  if (r === "home") v = viewHome(); else if (r === "events") v = viewEvents(); else if (r === "gallery") v = viewGallery(); else if (r === "about") v = viewAbout(); else if (r === "contact") v = viewContact();
+  else if (r === "cart") v = viewCart(); else if (r === "checkout") v = viewCheckout(); else if (r === "pay") v = viewPay(); else if (r === "status") v = viewStatus(); else v = viewAdmin();
+  $("app").innerHTML = '<div class="wrap">' + header(r) + "<main>" + v + "</main>" + footer() + "</div>";
+  if (r === "home") { CF.active = Math.min(CF.active, Math.max(0, CF.items.length - 1)); cfLayout(); }
+  if (r === "gallery") watchSentinel();
+  if (r === "upload" || (r === "admin" && S.admin.in && S.admin.tab === "upload")) bindUpload();
+}
+function renderLb() {
+  var p = S.lb ? photoById(S.lb) : null;
+  if (!p) { $("lbRoot").innerHTML = ""; return; }
+  var ev = evById(p.eventId) || {}, inCart = db.cart.indexOf(p.id) >= 0;
+  $("lbRoot").innerHTML = '<div class="lb" data-act="close-lb"><div class="box" data-keep="1"><img src="' + p.src + '" alt="Preview ' + p.id + '" draggable="false"><div class="side"><span class="eyebrow">Watermarked preview</span><h3>' + p.id + '</h3><div class="muted">' + esc(ev.name) + "<br>" + fmtDate(p.date) + "<br>Photographer: " + esc(p.photographer) + "<br>Class tag: " + esc(p.cls) + '</div><div style="font-size:1.4rem;font-weight:800">' + rm(db.settings.price) + '</div><button class="btn" data-act="add" data-id="' + p.id + '">' + (inCart ? "Remove from cart" : "Add To Cart") + '</button><button class="btn ghost" data-act="close-lb">Close</button></div></div></div>';
+}
+function refreshCartUI() {
+  var c = $("cartCount"); if (c) c.textContent = db.cart.length;
+  document.querySelectorAll('.addb[data-id]').forEach(function (b) { var inC = db.cart.indexOf(b.dataset.id) >= 0; b.textContent = inC ? "In cart" : "Add To Cart"; b.classList.toggle("in", inC); });
+}
+function watchSentinel() {
+  if (obs) { obs.disconnect(); obs = null; }
+  var s = $("sentinel"); if (!s || !window.IntersectionObserver) return;
+  obs = new IntersectionObserver(function (en) { if (en[0].isIntersecting) { S.limit += 12; $("gres").innerHTML = galleryBody(); watchSentinel(); } }, { rootMargin: "300px" });
+  obs.observe(s);
+}
+
+/* ---------- coverflow (port of the Smooth3DSlideshow settings) ---------- */
+function cfLayout() {
+  var el = $("cf"); if (!el) return;
+  var stage = el.firstElementChild, n = CF.items.length, cw = Math.round(Math.min(400, el.clientWidth * .66)), kids = stage.children;
+  stage.style.width = cw + "px"; stage.style.height = cw + "px";
+  for (var i = 0; i < n; i++) {
+    var rel = i - CF.active; if (rel > n / 2) rel -= n; if (rel < -n / 2) rel += n;
+    var ax = Math.abs(rel), c = kids[i], act = rel === 0;
+    c.style.width = cw + "px"; c.style.height = cw + "px"; c.style.borderRadius = Math.round(cw * .075) + "px";
+    c.style.transform = "translate(-50%,-50%) translateX(" + rel * 240 * (cw / 400) + "px) translateZ(" + -ax * 240 + "px) rotateY(" + -rel * 12 + "deg) rotateZ(" + rel * 8 + "deg) scale(" + Math.max(.4, 1 - ax * .16) + ")";
+    c.style.opacity = ax <= 2 ? 1 : 0; c.style.pointerEvents = ax <= 2 ? "auto" : "none"; c.style.cursor = act ? "default" : "pointer";
+    c.setAttribute("aria-hidden", ax > 2);
+    c.lastElementChild.style.opacity = act ? 0 : .4;
+  }
+  var p = CF.items[CF.active], cap = $("cfCap");
+  if (p && cap) cap.textContent = ((evById(p.eventId) || {}).name || "") + " · " + p.id;
+}
+function cfStep(d) { if (CF.lock || !CF.items.length) return; CF.lock = true; setTimeout(function () { CF.lock = false; }, 600); var n = CF.items.length; CF.active = ((CF.active + d) % n + n) % n; cfLayout(); }
+function cfGo(i) { if (CF.lock) return; CF.lock = true; setTimeout(function () { CF.lock = false; }, 600); CF.active = i === CF.active ? (CF.active + 1) % CF.items.length : i; cfLayout(); }
+
+/* ---------- upload pipeline ---------- */
+function bindUpload() {
+  var d = $("drop"); if (!d) return;
+  ["dragenter", "dragover"].forEach(function (t) { d.addEventListener(t, function (e) { e.preventDefault(); d.classList.add("over"); }); });
+  ["dragleave", "drop"].forEach(function (t) { d.addEventListener(t, function (e) { e.preventDefault(); d.classList.remove("over"); }); });
+  d.addEventListener("drop", function (e) { addFiles(e.dataTransfer.files); });
+  $("fileIn").addEventListener("change", function (e) { addFiles(e.target.files); e.target.value = ""; });
+  $("dirIn").addEventListener("change", function (e) { addFiles(e.target.files); e.target.value = ""; });
+}
+function addFiles(list) {
+  var evId = UP.eventId || (db.events[0] && db.events[0].id);
+  if (!evId) { toast("Create an event first."); return; }
+  UP.eventId = evId;
+  var files = Array.prototype.filter.call(list, function (f) { return /^image\//.test(f.type); });
+  if (!files.length) { toast("No image files found."); return; }
+  if (!UP.total || UP.done + UP.failed >= UP.total) { UP.total = 0; UP.done = 0; UP.failed = 0; UP.queue = []; UP.start = Date.now(); }
+  files.forEach(function (f) { UP.queue.push({ f: f, st: "wait", ev: UP.eventId, ph: UP.photographer || "ZZIKRO" }); });
+  UP.total += files.length; pump();
+}
+function pump() {
+  while (UP.active < 4) {
+    var it = UP.queue.filter(function (x) { return x.st === "wait"; })[0]; if (!it) break;
+    it.st = "run"; UP.active++; processFile(it);
+  }
+  paintUp();
+}
+function processFile(it) {
+  createImageBitmap(it.f).then(function (bmp) {
+    var sc = Math.min(1, 900 / Math.max(bmp.width, bmp.height)), w = Math.round(bmp.width * sc), h = Math.round(bmp.height * sc), cv = document.createElement("canvas");
+    cv.width = w; cv.height = h; var x = cv.getContext("2d"); x.drawImage(bmp, 0, 0, w, h);
+    x.save(); x.rotate(-.42); x.fillStyle = "rgba(255,255,255,.3)"; x.font = "700 " + Math.round(w * .06) + "px Arial";
+    for (var yy = -h; yy < h * 2; yy += h * .22) for (var xx = -w; xx < w * 2; xx += w * .42) x.fillText("ZZIKRO", xx, yy);
+    x.restore();
+    return new Promise(function (res, rej) { cv.toBlob(function (b) { b ? res({ b: b, w: w, h: h }) : rej(new Error("blob")); }, "image/jpeg", .82); });
+  }).then(function (r) {
+    var no = db.nextPhoto++, d = it.f.lastModified ? new Date(it.f.lastModified).toISOString().slice(0, 10) : new Date().toISOString().slice(0, 10);
+    uploaded.push({ no: no, id: "HS26-" + pad(no, 6), eventId: it.ev, date: d, photographer: it.ph, cls: "", tags: it.f.name.replace(/\.[^.]+$/, "").split(/[\s_\-]+/).filter(Boolean).slice(0, 3), w: r.w, h: r.h, src: URL.createObjectURL(r.b), orig: URL.createObjectURL(it.f), fname: it.f.name });
+    it.st = "done"; UP.done++; UP.bytes += it.f.size; save();
+  }).catch(function () { it.st = "fail"; UP.failed++; }).then(function () { UP.active--; pump(); });
+}
+function paintUp() { var b = $("upBox"); if (b) b.innerHTML = upHtml(); }
+
+/* ---------- events ---------- */
+document.addEventListener("click", function (e) {
+  var t = e.target.closest("[data-act]"); if (!t) return;
+  var a = t.dataset.act, id = t.dataset.id, o;
+  if (a === "close-lb") { if (e.target.closest(".box") && !e.target.closest("button")) return; S.lb = null; renderLb(); return; }
+  if (a === "add") { e.stopPropagation(); var i = db.cart.indexOf(id); if (i >= 0) db.cart.splice(i, 1); else db.cart.push(id); save(); refreshCartUI(); if (S.lb) renderLb(); toast(i >= 0 ? "Removed from cart" : "Added to cart"); return; }
+  if (a === "open") { S.lb = id; renderLb(); return; }
+  if (a === "theme") toggleTheme();
+  else if (a === "latest") { var ev = latestEvent(); if (ev) { S.evFilter = ev.id; S.q = ""; S.limit = 12; goGallery(); } }
+  else if (a === "event-open") { S.evFilter = t.dataset.ev; S.q = ""; S.limit = 12; goGallery(); }
+  else if (a === "evcat") { S.evcat = t.dataset.cat; $("evchips").innerHTML = chips(["All"].concat(cats()), S.evcat); $("evgrid").innerHTML = eventGrid(); }
+  else if (a === "more") { S.limit += 12; $("gres").innerHTML = galleryBody(); watchSentinel(); }
+  else if (a === "remove") { db.cart.splice(db.cart.indexOf(id), 1); save(); render(); }
+  else if (a === "copy") { copyText(t.dataset.v, t); }
+  else if (a === "paid") { o = orderByCode(S.currentOrder); if (o) { o.status = "waiting_verification"; o.paidAt = Date.now(); save(); render(); toast("Marked as paid. Now send your receipt on WhatsApp."); } }
+  else if (a === "topay") { S.currentOrder = t.dataset.code; }
+  else if (a === "dl") { downloadHd(t.dataset.code, id); }
+  else if (a === "cf") { /* handled below */ }
+  else adminClick(a, t);
+});
+function copyText(v, btn) {
+  function ok() { toast("Copied: " + v); if (btn) { var o = btn.textContent; btn.textContent = "Copied!"; setTimeout(function () { btn.textContent = o; }, 1500); } }
+  function fallback() {
+    var ta = document.createElement("textarea"); ta.value = v; ta.setAttribute("readonly", ""); ta.style.cssText = "position:fixed;top:0;left:0;width:1px;height:1px;opacity:0";
+    document.body.appendChild(ta); ta.focus(); ta.select(); ta.setSelectionRange(0, v.length);
+    var done = false; try { done = document.execCommand("copy"); } catch (x) { done = false; }
+    ta.remove();
+    if (done) ok(); else { var el = $("ocode"); if (el) { var r = document.createRange(); r.selectNodeContents(el); var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r); } toast("Tekan lama pada kod untuk salin: " + v); }
+  }
+  if (navigator.clipboard && window.isSecureContext) { navigator.clipboard.writeText(v).then(ok, fallback); } else fallback();
+}
+function goGallery() { S.loading = true; if (route() === "gallery") render(); else location.hash = "#gallery"; setTimeout(function () { S.loading = false; if (route() === "gallery") { $("gres") && ($("gres").innerHTML = galleryBody()); watchSentinel(); } }, 500); }
+document.addEventListener("click", function (e) { var c = e.target.closest("[data-cf]"); if (c) cfGo(Number(c.dataset.cf)); });
+document.addEventListener("keydown", function (e) {
+  if (e.key === "Escape" && S.lb) { S.lb = null; renderLb(); }
+  var cf = $("cf"); if (cf && document.activeElement === cf) { if (e.key === "ArrowRight") { e.preventDefault(); cfStep(1); } if (e.key === "ArrowLeft") { e.preventDefault(); cfStep(-1); } }
+  S.admin.last = Date.now();
+});
+document.addEventListener("contextmenu", function (e) { if (e.target.closest(".ph, .lb, .cf, .thumbs:not(.dlok)")) e.preventDefault(); });
+document.addEventListener("dragstart", function (e) { if (e.target.tagName === "IMG" && !e.target.closest(".dlok")) e.preventDefault(); });
+document.addEventListener("pointerdown", function () { S.admin.last = Date.now(); });
+window.addEventListener("resize", cfLayout);
+
+document.addEventListener("input", function (e) {
+  var t = e.target, k = t.dataset.live;
+  if (k === "gq") { S.q = t.value; S.limit = 12; $("gres").innerHTML = galleryBody(); watchSentinel(); }
+  else if (k === "evq") { S.evq = t.value; $("evgrid").innerHTML = eventGrid(); }
+  else if (k === "oq") { S.admin.oq = t.value; $("otbl").innerHTML = ordersTable(); }
+  else if (k === "pq") { S.admin.pq = t.value; $("pgrid").innerHTML = photoGridAdmin(); }
+  else if (t.dataset.form) { S.form[t.dataset.form] = t.type === "checkbox" ? t.checked : t.value; }
+  else if (t.dataset.up) { UP[t.dataset.up] = t.value; }
+});
+document.addEventListener("change", function (e) {
+  var t = e.target;
+  if (t.dataset.live === "gev") { S.evFilter = t.value; S.limit = 12; $("gres").innerHTML = galleryBody(); watchSentinel(); }
+  else if (t.dataset.live === "evsort") { S.evsort = t.value; $("evgrid").innerHTML = eventGrid(); }
+  else if (t.dataset.form === "agree") { S.form.agree = t.checked; }
+  else if (t.dataset.img) readImage(t);
+});
+function readImage(inp) {
+  var f = inp.files[0]; if (!f) return;
+  if (f.size > 1.5 * 1024 * 1024) { toast("Image is over 1.5 MB. Use a smaller file."); inp.value = ""; return; }
+  var fr = new FileReader(); fr.onload = function () { db.settings[inp.dataset.img] = fr.result; save(); render(); toast("Image added. Press Save changes to keep other edits."); }; fr.readAsDataURL(f);
+}
+
+document.addEventListener("submit", function (e) {
+  var f = e.target, k = f.dataset.submit; if (!k) return; e.preventDefault();
+  if (k === "checkout") placeOrder();
+  else if (k === "status") { S.statusCode = $("scode").value.trim().toUpperCase(); render(); }
+  else if (k === "login") { var pw = $("apw").value; if (!pw) { S.admin.msg = "Enter the password."; render(); return; } S.admin.in = true; S.admin.msg = ""; S.admin.last = Date.now(); render(); }
+  else if (k === "event") saveEvent();
+  else if (k === "settings") saveSettings();
+});
+function placeOrder() {
+  var f = S.form, er = {};
+  if (f.name.trim().length < 3) er.name = "Enter your full name.";
+  if (!f.cls.trim()) er.cls = "Enter your class.";
+  if (!f.agree) er.agree = "You need to agree before continuing.";
+  S.errors = er; if (Object.keys(er).length) { render(); return; }
+  db.counter++;
+  var o = { code: "ZZ-2026-" + pad(db.counter, 6), name: f.name.trim(), cls: f.cls.trim(), items: db.cart.slice(), total: cartTotal(), status: "waiting_payment", created: Date.now(), downloads: 0 };
+  db.orders.push(o); db.cart = []; save(); S.currentOrder = o.code; S.form = { name: "", cls: "", agree: false }; S.errors = {};
+  location.hash = "#pay"; toast("Order " + o.code + " created");
+}
+function downloadHd(code, pid) {
+  var o = orderByCode(code); if (!o) return;
+  if (o.downloads >= 3) { toast("Download limit reached. Please contact ZZIKRO."); return; }
+  if (o.approvedAt && Date.now() > o.approvedAt + 7 * DAY) { toast("Link expired. Please contact ZZIKRO."); return; }
+  o.downloads++; o.status = "downloaded";
+  db.logs.push({ time: Date.now(), name: o.name, cls: o.cls, code: o.code, photo: pid, count: o.downloads, device: (navigator.userAgent || "").slice(0, 48) });
+  save(); render(); toast("Download recorded (" + o.downloads + "/3)");
+  saveClean(pid);
+}
+function saveFile(href, name) { var a = document.createElement("a"); a.href = href; a.download = name; document.body.appendChild(a); a.click(); a.remove(); }
+function saveClean(pid) {
+  var p = photoById(pid);
+  if (!p) { toast("Gambar asal tidak dijumpai dalam browser ini. Hubungi ZZIKRO."); return; }
+  if (p.orig) { saveFile(p.orig, p.fname || (pid + ".jpg")); return; }
+  var img = new Image();
+  img.onload = function () {
+    try {
+      var cv = document.createElement("canvas"); cv.width = p.w; cv.height = p.h; cv.getContext("2d").drawImage(img, 0, 0, p.w, p.h);
+      cv.toBlob(function (b) { if (b) { var u = URL.createObjectURL(b); saveFile(u, pid + ".jpg"); setTimeout(function () { URL.revokeObjectURL(u); }, 4000); } else saveFile(p.clean, pid + ".svg"); }, "image/jpeg", .95);
+    } catch (x) { saveFile(p.clean, pid + ".svg"); }
+  };
+  img.onerror = function () { saveFile(p.clean, pid + ".svg"); };
+  img.src = p.clean;
+}
+
+/* ---------- admin actions ---------- */
+function adminClick(a, t) {
+  var A = S.admin, o;
+  if (a === "a-logout") { A.in = false; render(); }
+  else if (a === "a-tab") { A.tab = t.dataset.tab; A.view = null; render(); }
+  else if (a === "a-view") { A.view = t.dataset.code; $("opanel").innerHTML = orderPanel(); $("opanel").scrollIntoView({ behavior: "smooth", block: "nearest" }); }
+  else if (a === "a-close") { A.view = null; $("opanel").innerHTML = ""; }
+  else if (a === "a-approve") { o = orderByCode(t.dataset.code); o.status = "approved"; o.approvedAt = Date.now(); save(); A.view = null; render(); toast("Approved. Student can now download HD photos."); }
+  else if (a === "a-reject") { o = orderByCode(t.dataset.code); var r = $("rej").value.trim(); if (!r) { toast("Add a rejection reason first."); return; } o.status = "rejected"; o.rejectReason = r; save(); A.view = null; render(); toast("Order rejected"); }
+  else if (a === "pick-files") $("fileIn").click();
+  else if (a === "pick-folder") $("dirIn").click();
+  else if (a === "retry") { UP.queue.forEach(function (x) { if (x.st === "fail") { x.st = "wait"; UP.failed--; } }); pump(); }
+  else if (a === "a-edit") { A.editEv = t.dataset.ev; render(); }
+  else if (a === "a-cancel") { A.editEv = null; render(); }
+  else if (a === "a-delev") { var ev = evById(t.dataset.ev); if (t.dataset.armed) { db.events = db.events.filter(function (x) { return x.id !== ev.id; }); save(); render(); toast("Event deleted"); } else { t.dataset.armed = "1"; t.textContent = "Confirm delete"; } }
+  else if (a === "a-delph") { var p = photoById(t.dataset.id); if (p) { if (p.src.indexOf("blob:") === 0) { uploaded = uploaded.filter(function (x) { return x.id !== p.id; }); } else if (db.deleted.indexOf(p.no) < 0) db.deleted.push(p.no); db.cart = db.cart.filter(function (x) { return x !== p.id; }); save(); $("pgrid").innerHTML = photoGridAdmin(); toast("Photo deleted"); } }
+  else if (a === "a-clear") { db.settings[t.dataset.k] = ""; save(); render(); }
+}
+function saveEvent() {
+  var A = S.admin, data = { name: $("en").value.trim(), date: $("ed").value, photographer: $("ep").value.trim(), category: $("ec").value.trim() };
+  if (!data.name || !data.date || !data.photographer || !data.category) { toast("Fill in every field."); return; }
+  if (A.editEv) { var e = evById(A.editEv); Object.keys(data).forEach(function (k) { e[k] = data[k]; }); }
+  else db.events.push({ id: "ev" + Date.now(), name: data.name, date: data.date, photographer: data.photographer, category: data.category, pop: 0, sample: false });
+  A.editEv = null; save(); render(); toast("Event saved");
+}
+function saveSettings() {
+  var s = db.settings; s.school = $("s_school").value.trim() || s.school; s.contact = $("s_contact").value.replace(/\D/g, "") || s.contact; s.footer = $("s_footer").value.trim(); s.price = Math.max(0, Number($("s_price").value) || 0);
+  save(); render(); toast("Settings saved. Changes show across the site.");
+}
+setInterval(function () { if (S.admin.in && Date.now() - S.admin.last > 30 * 60 * 1000) { S.admin.in = false; render(); toast("Logged out after 30 minutes of inactivity."); } }, 30000);
+
+window.addEventListener("hashchange", function () { if (route() === "gallery" && !S.loading) { S.loading = true; render(); setTimeout(function () { S.loading = false; if (route() === "gallery") render(); }, 450); } else { render(); } window.scrollTo(0, 0); });
+UP.eventId = db.events[0] ? db.events[0].id : ""; UP.photographer = "";
+render();
+})();
+</script>
+
+</body></html>
